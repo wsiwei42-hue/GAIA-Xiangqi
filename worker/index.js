@@ -1,9 +1,20 @@
 const NNUE_URL = "https://github.com/brianhliou/pikafish-wasm/releases/download/v0.1.0/pikafish.nnue";
 const NNUE_BYTES = 50706378;
 
+function isolationHeaders(source) {
+  const headers = new Headers(source || {});
+  headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  headers.set("Cross-Origin-Embedder-Policy", "require-corp");
+  headers.set("X-Content-Type-Options", "nosniff");
+  return headers;
+}
+
 async function serveNet(request) {
   if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+    return new Response("Method Not Allowed", {
+      status: 405,
+      headers: isolationHeaders({ Allow: "GET, HEAD" })
+    });
   }
 
   const upstreamHeaders = new Headers();
@@ -18,13 +29,15 @@ async function serveNet(request) {
     });
 
     if (!upstream.ok && upstream.status !== 206) {
-      return new Response("Pikafish NNUE upstream unavailable", { status: 502 });
+      return new Response("Pikafish NNUE upstream unavailable", {
+        status: 502,
+        headers: isolationHeaders()
+      });
     }
 
-    const headers = new Headers({
+    const headers = isolationHeaders({
       "Content-Type": "application/octet-stream",
       "Cache-Control": "public, max-age=86400",
-      "X-Content-Type-Options": "nosniff",
       "Accept-Ranges": "bytes"
     });
 
@@ -35,7 +48,10 @@ async function serveNet(request) {
 
     const length = Number(headers.get("Content-Length")) || 0;
     if (!range && request.method === "GET" && length && length !== NNUE_BYTES) {
-      return new Response("Unexpected NNUE asset size; refusing to serve it.", { status: 502 });
+      return new Response("Unexpected NNUE asset size; refusing to serve it.", {
+        status: 502,
+        headers
+      });
     }
 
     return new Response(request.method === "HEAD" ? null : upstream.body, {
@@ -43,7 +59,10 @@ async function serveNet(request) {
       headers
     });
   } catch {
-    return new Response("Unable to fetch Pikafish NNUE asset", { status: 502 });
+    return new Response("Unable to fetch Pikafish NNUE asset", {
+      status: 502,
+      headers: isolationHeaders()
+    });
   }
 }
 
@@ -53,6 +72,13 @@ export default {
     if (url.pathname === "/engine/pikafish/pikafish.nnue") {
       return serveNet(request);
     }
-    return env.ASSETS.fetch(request);
+
+    const assetResponse = await env.ASSETS.fetch(request);
+    const headers = isolationHeaders(assetResponse.headers);
+    return new Response(assetResponse.body, {
+      status: assetResponse.status,
+      statusText: assetResponse.statusText,
+      headers
+    });
   }
 };
