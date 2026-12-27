@@ -1,0 +1,56 @@
+name: Verify pinned Pikafish NNUE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - engine-integration-preview
+    paths:
+      - .github/workflows/verify-pikafish-net.yml
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install 7-Zip
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+
+      - name: Download official Pikafish 2026-09-06 release
+        run: |
+          curl -fL --retry 3 \
+            -o pikafish-release.7z \
+            https://github.com/official-pikafish/Pikafish/releases/download/Pikafish-2026-09-06/Pikafish.2026-09-06.7z
+
+      - name: Extract and verify exact NNUE
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir extracted
+          7z x pikafish-release.7z -oextracted
+          NET="$(find extracted -type f -iname 'pikafish.nnue' -print -quit)"
+          if [[ -z "$NET" ]]; then
+            echo "::error::Official release archive does not contain pikafish.nnue"
+            exit 1
+          fi
+          SIZE="$(stat -c '%s' "$NET")"
+          SHA="$(sha256sum "$NET" | awk '{print $1}')"
+          echo "NNUE path: $NET"
+          echo "NNUE bytes: $SIZE"
+          echo "NNUE SHA256: $SHA"
+          test "$SIZE" = "50706378"
+          test "$SHA" = "7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e"
+          mkdir -p verified
+          cp "$NET" verified/pikafish.nnue
+          cp NNUE-License.md verified/NNUE-License.md 2>/dev/null || true
+
+      - name: Upload verified private workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pikafish-matching-net-2026-09-06
+          path: verified/
+          retention-days: 1
