@@ -1,0 +1,33 @@
+name: Prepare Pikafish WASM assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and verify pinned browser engine files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p engine/pikafish
+          base="https://github.com/brianhliou/pikafish-wasm/releases/download/v0.1.0"
+          curl -fL "$base/pikafish.js" -o engine/pikafish/pikafish.js
+          curl -fL "$base/pikafish.wasm" -o engine/pikafish/pikafish.wasm
+          curl -fL "$base/NNUE-License.md" -o engine/pikafish/NNUE-License.md
+          echo "17bc398028450c4c56df27812324cca8e5af9e2c86662f4a0d7f5b328270df3a  engine/pikafish/pikafish.js" | sha256sum -c -
+          echo "b437f89ca16a1ff9181878813d1991f60b22067dca6b3feb79a26033224a83b1  engine/pikafish/pikafish.wasm" | sha256sum -c -
+          echo "Verified JS and WASM. NNUE is a separate ~50.7 MB asset; review NNUE-License.md and confirm lawful use before downloading or distributing it."
+      - name: Upload verified engine files for integration testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: pikafish-wasm-js
+          path: |
+            engine/pikafish/pikafish.js
+            engine/pikafish/pikafish.wasm
+            engine/pikafish/NNUE-License.md
+          retention-days: 7
