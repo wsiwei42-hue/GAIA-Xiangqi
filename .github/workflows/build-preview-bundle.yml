@@ -18,12 +18,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download pinned Pikafish browser assets
+      - name: Download pinned Pikafish browser assets and license
         run: |
           set -euo pipefail
           mkdir -p /tmp/gaia-preview
           curl -fL --retry 3 -o /tmp/pikafish.js https://github.com/brianhliou/pikafish-wasm/releases/download/v0.1.0/pikafish.js
           curl -fL --retry 3 -o /tmp/pikafish.wasm https://github.com/brianhliou/pikafish-wasm/releases/download/v0.1.0/pikafish.wasm
+          curl -fL --retry 3 -o /tmp/NNUE-License.md https://raw.githubusercontent.com/brianhliou/pikafish-wasm/v0.1.0/NNUE-License.md
           echo "17bc398028450c4c56df27812324cca8e5af9e2c86662f4a0d7f5b328270df3a  /tmp/pikafish.js" | sha256sum -c -
           echo "b437f89ca16a1ff9181878813d1991f60b22067dca6b3feb79a26033224a83b1  /tmp/pikafish.wasm" | sha256sum -c -
       - name: Assemble V0.4 preview site
@@ -33,6 +34,7 @@ jobs:
           SITE=/tmp/gaia-preview/GAIA_Xiangqi_iPhone_V0.4
           mkdir -p "$SITE/engine/pikafish"
           cp /tmp/pikafish.js /tmp/pikafish.wasm "$SITE/engine/pikafish/"
+          cp /tmp/NNUE-License.md "$SITE/NNUE-License.md"
           cp engine/pikafish/worker.js "$SITE/engine/pikafish/worker.js"
           cat > "$SITE/ENGINE-ASSET-STATUS.txt" <<'EOF'
           Included and SHA256-verified:
@@ -41,10 +43,9 @@ jobs:
 
           Not included:
           - pikafish.nnue (~50.7 MB). It is deliberately not redistributed in this preview bundle.
-          The matching network must be fetched through a legally permitted, CORS-compatible hosting path.
-          Read README.md and NNUE-License.md before use.
+          The matching network still needs a legally permitted, CORS-compatible hosting path.
+          Read NNUE-License.md before use. No commercial use without permission.
           EOF
-          cp /tmp/pikafish-assets-NNUE-License.md "$SITE/NNUE-License.md" 2>/dev/null || true
           node --check "$SITE/engine-controller.js"
           node --check "$SITE/engine/pikafish/worker.js"
           test -s "$SITE/index.html"
