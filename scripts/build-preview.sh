@@ -19,6 +19,7 @@ curl -fL --retry 3 -o "$DIST/engine/pikafish/pikafish.js" \
 curl -fL --retry 3 -o "$DIST/engine/pikafish/pikafish.wasm" \
   https://github.com/brianhliou/pikafish-wasm/releases/download/v0.1.0/pikafish.wasm
 cp "$ROOT/engine/pikafish/worker.js" "$DIST/engine/pikafish/worker.js"
+cp "$ROOT/engine/pikafish/client.js" "$DIST/engine/pikafish/client.js"
 cp "$ROOT/NNUE-License.md" "$DIST/NNUE-License.md"
 
 echo "Preview build assembled. NNUE is streamed by the Pages Function; it is not copied into dist."
@@ -27,4 +28,5 @@ test -s "$DIST/_headers"
 test -s "$DIST/engine/pikafish/pikafish.js"
 test -s "$DIST/engine/pikafish/pikafish.wasm"
 test -s "$DIST/engine/pikafish/worker.js"
+test -s "$DIST/engine/pikafish/client.js"
 node --check "$DIST/engine/pikafish/worker.js"
