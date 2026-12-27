@@ -1,0 +1,38 @@
+name: Validate GAIA Cloudflare preview
+
+on:
+  push:
+    branches: [engine-integration-preview]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Cloudflare Pages preview
+        run: bash scripts/build-preview.sh
+      - name: Verify NNUE streaming function syntax
+        run: node --check functions/engine/pikafish/pikafish.nnue.js
+      - name: Verify output structure
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -s dist/_headers
+          test -s dist/engine-controller.js
+          test -s dist/engine/pikafish/worker.js
+          test -s dist/engine/pikafish/pikafish.js
+          test -s dist/engine/pikafish/pikafish.wasm
+          grep -q 'Cross-Origin-Opener-Policy: same-origin' dist/_headers
+          grep -q 'Cross-Origin-Embedder-Policy: require-corp' dist/_headers
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GAIA-Xiangqi-Cloudflare-Pages-preview
+          path: |
+            dist/
+            functions/
+            NNUE-License.md
+          retention-days: 7
