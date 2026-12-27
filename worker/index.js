@@ -1,5 +1,4 @@
-const NNUE_URL = "https://github.com/brianhliou/pikafish-wasm/releases/download/v0.1.0/pikafish.nnue";
-const NNUE_BYTES = 50706378;
+const NNUE_URL = "https://github.com/official-pikafish/Networks/releases/download/master-net/pikafish.nnue";
 
 function isolationHeaders(source) {
   const headers = new Headers(source || {});
@@ -47,8 +46,8 @@ async function serveNet(request) {
     }
 
     const length = Number(headers.get("Content-Length")) || 0;
-    if (!range && request.method === "GET" && length && length !== NNUE_BYTES) {
-      return new Response("Unexpected NNUE asset size; refusing to serve it.", {
+    if (!range && request.method === "GET" && length && length < 1000000) {
+      return new Response("NNUE upstream response is unexpectedly small; refusing to serve it.", {
         status: 502,
         headers
       });
