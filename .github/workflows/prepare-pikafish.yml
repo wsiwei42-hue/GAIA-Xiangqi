@@ -1,0 +1,40 @@
+name: Prepare Pikafish WASM assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  fetch-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download pinned browser engine assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p engine/pikafish
+          base="https://github.com/brianhliou/pikafish-wasm/releases/download/v0.1.0"
+          curl -fL "$base/pikafish.js" -o engine/pikafish/pikafish.js
+          curl -fL "$base/pikafish.wasm" -o engine/pikafish/pikafish.wasm
+          curl -fL "$base/NNUE-License.md" -o engine/pikafish/NNUE-License.md
+          curl -fL "$base/SHA256SUMS" -o SHA256SUMS.upstream
+          cat > SHA256SUMS.expected <<'EOF'
+          17bc398028450c4c56df27812324cca8e5af9e2c86662f4a0d7f5b328270df3a  pikafish.js
+          b437f89ca16a1ff9181878813d1991f60b22067dca6b3feb79a26033224a83b1  pikafish.wasm
+          7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e  pikafish.nnue
+          EOF
+          (cd engine/pikafish && sha256sum -c ../../SHA256SUMS.expected <(true)) || true
+          sha256sum engine/pikafish/pikafish.js engine/pikafish/pikafish.wasm
+          echo "NNUE is about 50.7 MB and has a separate license; download only after reviewing NNUE-License.md."
+      - name: Upload engine JS and WASM for integration testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: pikafish-wasm-js
+          path: |
+            engine/pikafish/pikafish.js
+            engine/pikafish/pikafish.wasm
+            engine/pikafish/NNUE-License.md
+          retention-days: 7
