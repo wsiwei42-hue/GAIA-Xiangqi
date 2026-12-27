@@ -1,0 +1,58 @@
+name: Build GAIA V0.4 preview bundle
+
+on:
+  push:
+    branches: [engine-integration-preview]
+    paths:
+      - ".github/workflows/build-preview-bundle.yml"
+      - "GAIA_Xiangqi_iPhone_V0.4_Engine_Integration_Kit.zip"
+      - "engine/pikafish/**"
+      - "ENGINE-PREVIEW-SETUP.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download pinned Pikafish browser assets
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/gaia-preview
+          curl -fL --retry 3 -o /tmp/pikafish.js https://github.com/brianhliou/pikafish-wasm/releases/download/v0.1.0/pikafish.js
+          curl -fL --retry 3 -o /tmp/pikafish.wasm https://github.com/brianhliou/pikafish-wasm/releases/download/v0.1.0/pikafish.wasm
+          echo "17bc398028450c4c56df27812324cca8e5af9e2c86662f4a0d7f5b328270df3a  /tmp/pikafish.js" | sha256sum -c -
+          echo "b437f89ca16a1ff9181878813d1991f60b22067dca6b3feb79a26033224a83b1  /tmp/pikafish.wasm" | sha256sum -c -
+      - name: Assemble V0.4 preview site
+        run: |
+          set -euo pipefail
+          unzip -q GAIA_Xiangqi_iPhone_V0.4_Engine_Integration_Kit.zip -d /tmp/gaia-preview
+          SITE=/tmp/gaia-preview/GAIA_Xiangqi_iPhone_V0.4
+          mkdir -p "$SITE/engine/pikafish"
+          cp /tmp/pikafish.js /tmp/pikafish.wasm "$SITE/engine/pikafish/"
+          cp engine/pikafish/worker.js "$SITE/engine/pikafish/worker.js"
+          cat > "$SITE/ENGINE-ASSET-STATUS.txt" <<'EOF'
+          Included and SHA256-verified:
+          - pikafish.js (upstream pikafish-wasm v0.1.0)
+          - pikafish.wasm (upstream pikafish-wasm v0.1.0)
+
+          Not included:
+          - pikafish.nnue (~50.7 MB). It is deliberately not redistributed in this preview bundle.
+          The matching network must be fetched through a legally permitted, CORS-compatible hosting path.
+          Read README.md and NNUE-License.md before use.
+          EOF
+          cp /tmp/pikafish-assets-NNUE-License.md "$SITE/NNUE-License.md" 2>/dev/null || true
+          node --check "$SITE/engine-controller.js"
+          node --check "$SITE/engine/pikafish/worker.js"
+          test -s "$SITE/index.html"
+          test -s "$SITE/_headers"
+          cd /tmp/gaia-preview
+          zip -qr "$GITHUB_WORKSPACE/GAIA-Xiangqi-V0.4-preview-bundle.zip" GAIA_Xiangqi_iPhone_V0.4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GAIA-Xiangqi-V0.4-preview-bundle
+          path: GAIA-Xiangqi-V0.4-preview-bundle.zip
+          retention-days: 7
