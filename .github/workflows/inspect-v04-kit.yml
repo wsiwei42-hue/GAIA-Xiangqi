@@ -1,0 +1,36 @@
+name: Inspect GAIA V0.4 kit
+
+on:
+  push:
+    branches: [engine-integration-preview]
+    paths:
+      - "GAIA_Xiangqi_iPhone_V0.4_Engine_Integration_Kit.zip"
+      - ".github/workflows/inspect-v04-kit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and inspect V0.4 source kit
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/gaia-v04
+          unzip -q GAIA_Xiangqi_iPhone_V0.4_Engine_Integration_Kit.zip -d /tmp/gaia-v04
+          find /tmp/gaia-v04 -type f -printf '%P\t%s bytes\n' | sort
+          echo "---- source file checks ----"
+          find /tmp/gaia-v04 -type f \( -name '*.js' -o -name '*.html' -o -name '*.css' -o -name '*.json' \) -print
+          if command -v node >/dev/null; then
+            while IFS= read -r f; do
+              case "$f" in *.js) node --check "$f" ;; esac
+            done < <(find /tmp/gaia-v04 -type f -name '*.js')
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gaia-v04-extracted-source
+          path: /tmp/gaia-v04/
+          retention-days: 3
